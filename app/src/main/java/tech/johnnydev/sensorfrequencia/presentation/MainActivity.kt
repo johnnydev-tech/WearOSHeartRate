@@ -7,34 +7,29 @@ package tech.johnnydev.sensorfrequencia.presentation
 
 import android.content.pm.PackageManager
 import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.health.connect.HealthPermissions
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.TimeText
-import androidx.wear.tooling.preview.devices.WearDevices
-import tech.johnnydev.sensorfrequencia.R
-import tech.johnnydev.sensorfrequencia.presentation.theme.SensorFrequenciaTheme
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 
 class MainActivity : ComponentActivity() {
 
     private lateinit var sensorManager: SensorManager
     private var sensor: Sensor? = null
+    private var sensorLister: SensorEventListener? = null
+
+    private val heartRateViewModel = HeartRateViewModel()
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,51 +40,48 @@ class MainActivity : ComponentActivity() {
         setTheme(android.R.style.Theme_DeviceDefault)
 
         if (ContextCompat.checkSelfPermission(
-                this,
-                android.Manifest.permission.BODY_SENSORS
+                this, android.Manifest.permission.BODY_SENSORS
             ) != PackageManager.PERMISSION_GRANTED
         ) {
             ActivityCompat.requestPermissions(
-                this,
-                arrayOf(android.Manifest.permission.BODY_SENSORS),
-                1
+                this, arrayOf(android.Manifest.permission.BODY_SENSORS), 1
             )
         }
 
+        sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
+        sensor = sensorManager.getDefaultSensor(Sensor.TYPE_HEART_RATE)
+
 
         setContent {
-            HeartRateScreen(102)
+            val heartRateState by remember { heartRateViewModel.heartRate }
+            LaunchedEffect(Unit) {
+                val listener = object : SensorEventListener {
+                    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+
+                    override fun onSensorChanged(event: SensorEvent?) {
+                        event?.values?.firstOrNull()?.let { value ->
+                            heartRateViewModel.updateHeartRate(value.toInt())
+                        }
+                    }
+
+                }
+
+                sensorLister = listener
+
+                sensor?.let {
+                    sensorManager.registerListener(listener, it, SensorManager.SENSOR_DELAY_NORMAL)
+                }
+            }
+
+            DisposableEffect(Unit) {
+                onDispose {
+                    sensorLister?.let {
+                        sensorManager.unregisterListener(it)
+                    }
+                }
+            }
+
+            HeartRateScreen(heartRateState)
         }
     }
-}
-
-@Composable
-fun WearApp(greetingName: String) {
-    SensorFrequenciaTheme {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colors.background),
-            contentAlignment = Alignment.Center
-        ) {
-            TimeText()
-            Greeting(greetingName = greetingName)
-        }
-    }
-}
-
-@Composable
-fun Greeting(greetingName: String) {
-    Text(
-        modifier = Modifier.fillMaxWidth(),
-        textAlign = TextAlign.Center,
-        color = MaterialTheme.colors.primary,
-        text = stringResource(R.string.hello_world, greetingName)
-    )
-}
-
-@Preview(device = WearDevices.SMALL_ROUND, showSystemUi = true)
-@Composable
-fun DefaultPreview() {
-    WearApp("Preview Android")
 }
