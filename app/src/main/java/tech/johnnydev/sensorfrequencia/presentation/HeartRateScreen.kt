@@ -22,9 +22,11 @@ import androidx.wear.tooling.preview.devices.WearDevices
 
 @Composable
 fun HeartRateScreen(heartRate: Int) {
-    val (backgroundColor, statusText) = when {
-        heartRate <= 100 -> Pair(Color(0xFF1B5E20), "Normal")
-        heartRate in 101..120 -> Pair(Color(0xFFFFA000), "Alterada")
+    val (backgroundColor, statusText) = when (heartRate) {
+        0 -> Pair(Color.Gray, "Morreu?")
+        in 1..50 -> Pair(Color(0xFFFFA000), "Baixa")
+        in 51..100 -> Pair(Color(0xFF1B5E20), "Normal")
+        in 101..120 -> Pair(Color(0xFFFFA000), "Alterada")
         else -> Pair(Color.Red, "Alta")
     }
 
