@@ -5,18 +5,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.lifecycle.ViewModel
 
 class HeartRateViewModel : ViewModel() {
-    private val heartRateViewModel = mutableIntStateOf(0)
-    val heartRate: State<Int> get() = heartRateViewModel
 
-    private var lastUpdateHeartRate = 0L
+    private val hearRateViewModel = mutableIntStateOf(0)
 
+    val heartRate: State<Int> get() = hearRateViewModel
 
-    fun updateHeartRate(newRate: Int) {
-        val now = System.currentTimeMillis()
-
-        if (now - lastUpdateHeartRate > 5000) {
-            heartRateViewModel.intValue = newRate
-            lastUpdateHeartRate = now
-        }
+    fun updateHeartRate(newValueHearRate: Int) {
+        hearRateViewModel.intValue = newValueHearRate
     }
+
 }

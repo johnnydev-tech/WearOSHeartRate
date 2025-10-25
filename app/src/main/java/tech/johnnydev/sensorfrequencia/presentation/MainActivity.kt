@@ -10,8 +10,6 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.health.connect.HealthPermissions
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -31,6 +29,32 @@ class MainActivity : ComponentActivity() {
 
     private val heartRateViewModel = HeartRateViewModel()
 
+    private fun checkAndRequestPermissions() {
+        val permissionsToRequest = mutableListOf<String>()
+
+        // Check for BODY_SENSORS permission
+        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.BODY_SENSORS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            permissionsToRequest.add(android.Manifest.permission.BODY_SENSORS)
+        }
+
+        // Check for ACTIVITY_RECOGNITION permission
+        if (ContextCompat.checkSelfPermission(
+                this,
+                android.Manifest.permission.ACTIVITY_RECOGNITION
+            )
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            permissionsToRequest.add(android.Manifest.permission.ACTIVITY_RECOGNITION)
+        }
+
+        // Request permissions if needed
+        if (permissionsToRequest.isNotEmpty()) {
+            ActivityCompat.requestPermissions(this, permissionsToRequest.toTypedArray(), 1)
+        }
+    }
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -39,18 +63,11 @@ class MainActivity : ComponentActivity() {
 
         setTheme(android.R.style.Theme_DeviceDefault)
 
-        if (ContextCompat.checkSelfPermission(
-                this, android.Manifest.permission.BODY_SENSORS
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            ActivityCompat.requestPermissions(
-                this, arrayOf(android.Manifest.permission.BODY_SENSORS), 1
-            )
-        }
+        checkAndRequestPermissions()
 
-        sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
+        val attributionContext = createAttributionContext("heartRateSensor")
+        sensorManager = attributionContext.getSystemService(SENSOR_SERVICE) as SensorManager
         sensor = sensorManager.getDefaultSensor(Sensor.TYPE_HEART_RATE)
-
 
         setContent {
             val heartRateState by remember { heartRateViewModel.heartRate }
